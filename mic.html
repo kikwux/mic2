@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="ru" id="htmlRoot">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mic — социальная сеть</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            min-height: 100vh;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
+            transition: background 0.5s ease;
+        }
+
+        body.dark {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+
+        body.dark #app {
+            background: rgba(20, 20, 40, 0.95);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        body.dark .card,
+        body.dark .post-item,
+        body.dark .chat-container,
+        body.dark .admin-panel {
+            background: rgba(30, 30, 60, 0.85);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        body.dark .post-item {
+            background: rgba(40, 40, 70, 0.85);
+        }
+
+        body.dark .post-text,
+        body.dark .post-author,
+        body.dark .user-name,
+        body.dark .profile-name,
+        body.dark .profile-stat .number,
+        body.dark .admin-panel h3,
+        body.dark .admin-user {
+            color: #e2e8f0;
+        }
+
+        body.dark .post-author small,
+        body.dark .post-stats,
+        body.dark .profile-stat .label,
+        body.dark .profile-username,
+        body.dark .user-name-username,
+        body.dark .empty-state {
+            color: #94a3b8;
+        }
+
+        body.dark .user-badge {
+            background: rgba(30, 30, 60, 0.9);
+            border-color: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+        }
+
+        body.dark .btn {
+            background: rgba(40, 40, 70, 0.8);
+            border-color: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+        }
+        body.dark .btn:hover {
+            background: rgba(60, 60, 90, 0.9);
+        }
+        body.dark .btn-outline {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        body.dark .btn-outline:hover {
+            background: rgba(102, 126, 234, 0.15);
+        }
+        body.dark .btn-nav {
+            color: #94a3b8;
+        }
+        body.dark .btn-nav:hover {
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        body.dark .btn-nav.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        body.dark .form-group input,
+        body.dark .form-group textarea,
+        body.dark .chat-input input,
+        body.dark .search-input {
+            background: rgba(30, 30, 60, 0.8) !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+            color: #e2e8f0 !important;
+        }
+        body.dark .form-group input:focus,
+        body.dark .form-group textarea:focus,
+        body.dark .chat-input input:focus,
+        body.dark .search-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.15);
+        }
+        body.dark .profile-stat {
+            background: rgba(30, 30, 60, 0.8);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+        body.dark .msg {
+            background: rgba(30, 30, 60, 0.8);
+            border-color: rgba(255, 255, 255, 0.05);
+            color: #e2e8f0;
+        }
+        body.dark .msg.own {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        body.dark .profile-avatar {
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        body.dark .header {
+            border-bottom-color: rgba(255, 255, 255, 0.05);
+        }
+        body.dark .user-search-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        body.dark .user-search-item {
+            background: rgba(30, 30, 60, 0.6);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        #app {
+            max-width: 920px;
+            width: 100%;
+            min-height: 100vh;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px);
+            border-radius: 0;
+            box-shadow: none;
+            padding: 28px 28px 20px;
+            display: flex;
+            flex-direction: column;
+            border: none;
+            transition: background 0.5s ease;
+        }
+
+        @media (min-width: 768px) {
+            #app {
+                border-radius: 48px;
+                min-height: 90vh;
+                margin: 20px;
+                box-shadow: 0 40px 100px rgba(0, 0, 0, 0.25);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            #app {
+                border-radius: 60px;
+                min-height: 85vh;
+                margin: 30px;
+                padding: 32px 32px 24px;
+            }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 18px;
+            border-bottom: 2px solid rgba(102, 126, 234, 0.12);
+            margin-bottom: 22px;
+        }
+
+        .logo {
+            font-size: 30px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+            cursor: pointer;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 22px;
+            border-radius: 100px;
+            border: 1px solid rgba(102, 126, 234, 0.15);
+            background: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            font-weight: 500;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.25s;
+            backdrop-filter: blur(5px);
+        }
+        .btn:hover {
+            background: #f1f5f9;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.15);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            border-color: transparent;
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.4);
+        }
+        .btn-outline {
+            background: transparent;
+            border-color: #667eea;
+            color: #667eea;
+        }
+        .btn-outline:hover {
+            background: rgba(102, 126, 234, 0.08);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+        .btn-success:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            border-color: transparent;
+            box-shadow: 0 6px 25px rgba(16, 185, 129, 0.4);
+        }
+        .btn-danger {
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #b91c1c;
+        }
+        .btn-danger:hover {
+            background: #fee2e2;
+            border-color: #ef4444;
+        }
+        .btn-sm {
+            padding: 4px 16px;
+            font-size: 12px;
+        }
+        .btn-nav {
+            padding: 8px 22px;
+            font-size: 14px;
+            background: transparent;
+            border: none;
+            color: #64748b;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.25s;
+            border-radius: 100px;
+        }
+        .btn-nav:hover {
+            background: rgba(102, 126, 234, 0.08);
+            color: #0a1a2b;
+        }
+        .btn-nav.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.35);
+        }
+
+        .user-badge {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px 18px 6px 20px;
+            border-radius: 100px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(102, 126, 234, 0.12);
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .user-badge:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.15);
+        }
+        .user-badge .role {
+            font-size: 11px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2px 12px;
+            border-radius: 100px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.04);
+            transition: 0.25s;
+        }
+        .card:hover {
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.07);
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 18px;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            border-radius: 20px;
+            font-size: 15px;
+            background: white;
+            transition: 0.25s;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.08);
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+            border-radius: 20px;
+        }
+
+        .post-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .post-item {
+            background: white;
+            border-radius: 24px;
+            padding: 18px 24px;
+            border: 1px solid rgba(102, 126, 234, 0.06);
+            transition: 0.25s;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+        .post-item:hover {
+            border-color: rgba(102, 126, 234, 0.15);
+            box-shadow: 0 6px 30px rgba(102, 126, 234, 0.06);
+            transform: translateY(-1px);
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .post-author {
+            font-weight: 600;
+            color: #0a1a2b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .post-author .avatar-small {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        .post-author .user-name {
+            color: #0a1a2b;
+            font-weight: 600;
+        }
+        .post-author .user-name-username {
+            color: #94a3b8;
+            font-weight: 400;
+            font-size: 13px;
+        }
+        .post-author small {
+            font-weight: 400;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+        .post-text {
+            font-size: 15px;
+            line-height: 1.7;
+            color: #1e293b;
+            word-break: break-word;
+            margin: 8px 0 4px;
+        }
+        .post-stats {
+            display: flex;
+            gap: 18px;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 8px;
+        }
+        .post-stats button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #64748b;
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 100px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .post-stats button:hover {
+            background: rgba(102, 126, 234, 0.08);
+        }
+        .post-stats button.liked {
+            color: #667eea;
+        }
+
+        .chat-container {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            margin: 18px 0;
+            flex: 1;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.04);
+        }
+        .chat-users {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .chat-messages {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 4px;
+        }
+        .msg {
+            background: white;
+            padding: 10px 18px;
+            border-radius: 24px;
+            border: 1px solid rgba(102, 126, 234, 0.06);
+            max-width: 80%;
+            align-self: flex-start;
+            font-size: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+        .msg.own {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+        .msg small {
+            display: block;
+            font-size: 10px;
+            opacity: 0.6;
+            margin-top: 3px;
+        }
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            border-radius: 100px;
+            background: white;
+            font-size: 14px;
+            transition: 0.25s;
+        }
+        .chat-input input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.08);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 16px;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            border-radius: 100px;
+            font-size: 14px;
+            background: white;
+            transition: 0.25s;
+            margin-bottom: 12px;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.08);
+        }
+
+        .admin-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 20px 24px;
+            margin-top: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.04);
+        }
+        .admin-panel h3 {
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #0a1a2b;
+        }
+        .admin-user {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(102, 126, 234, 0.05);
+        }
+        .admin-user:last-child {
+            border-bottom: 0;
+        }
+
+        .empty-state {
+            color: #94a3b8;
+            text-align: center;
+            padding: 20px 0;
+            font-size: 14px;
+        }
+
+        .auth-box {
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        .auth-box h2 {
+            font-weight: 400;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 28px;
+        }
+
+        .profile-avatar {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 52px;
+            color: white;
+            font-weight: 600;
+            margin: 0 auto 18px;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 4px solid rgba(102, 126, 234, 0.12);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .profile-avatar:hover {
+            opacity: 0.85;
+            transform: scale(1.03) rotate(-3deg);
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3);
+        }
+
+        .profile-name {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 600;
+            color: #0a1a2b;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+            padding: 6px 16px;
+            border-radius: 16px;
+            background: rgba(102, 126, 234, 0.03);
+            display: inline-block;
+            width: 100%;
+        }
+        .profile-name:hover {
+            background: rgba(102, 126, 234, 0.07);
+        }
+
+        .profile-username {
+            text-align: center;
+            font-size: 16px;
+            color: #667eea;
+            font-weight: 400;
+            margin-bottom: 18px;
+            cursor: pointer;
+            transition: 0.2s;
+            padding: 4px 12px;
+            border-radius: 12px;
+            background: rgba(102, 126, 234, 0.03);
+            display: inline-block;
+            width: 100%;
+        }
+        .profile-username:hover {
+            background: rgba(102, 126, 234, 0.07);
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin: 16px 0;
+        }
+        .profile-stat {
+            background: white;
+            padding: 12px 8px;
+            border-radius: 18px;
+            text-align: center;
+            border: 1px solid rgba(102, 126, 234, 0.05);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+        .profile-stat .number {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .profile-stat .label {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 3px;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        .page-content {
+            flex: 1;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+
+        .mt-10 {
+            margin-top: 10px;
+        }
+        .mb-10 {
+            margin-bottom: 10px;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(102, 126, 234, 0.15);
+            border-radius: 100px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: rgba(102, 126, 234, 0.25);
+        }
+
+        .settings-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(102, 126, 234, 0.06);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .settings-group:last-child {
+            border-bottom: 0;
+        }
+        .settings-label {
+            font-weight: 500;
+            color: #0a1a2b;
+        }
+        .settings-desc {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .toggle {
+            width: 50px;
+            height: 28px;
+            background: #dce1e8;
+            border-radius: 100px;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .toggle.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .toggle .toggle-circle {
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: 0.3s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .toggle.active .toggle-circle {
+            left: 25px;
+        }
+
+        .settings-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .settings-page {
+            display: none;
+        }
+        .settings-page.active {
+            display: block;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .pagination .btn {
+            padding: 6px 16px;
+            font-size: 13px;
+            min-width: 40px;
+        }
+        .pagination .btn.active-page {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .refresh-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .user-search-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid rgba(102, 126, 234, 0.06);
+            margin-bottom: 6px;
+            background: white;
+        }
+        .user-search-item:hover {
+            background: rgba(102, 126, 234, 0.05);
+            border-color: rgba(102, 126, 234, 0.15);
+            transform: translateX(4px);
+        }
+        .user-search-item .avatar-small {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .user-search-item .user-info {
+            flex: 1;
+        }
+        .user-search-item .user-info .name {
+            font-weight: 600;
+            color: #0a1a2b;
+        }
+        .user-search-item .user-info .username {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        .user-search-item .user-info .role-badge {
+            font-size: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1px 10px;
+            border-radius: 100px;
+            margin-left: 6px;
+        }
+
+        .switch-user-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 100px;
+            color: #667eea;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .switch-user-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .bottom-nav {
+            display: none !important;
+        }
+
+        .loading-spinner {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 0;
+            color: #94a3b8;
+            font-size: 16px;
+        }
+        .loading-spinner::after {
+            content: '';
+            width: 24px;
+            height: 24px;
+            margin-left: 12px;
+            border: 3px solid rgba(102, 126, 234, 0.1);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body id="bodyRoot">
+    <div id="app">
+        <div class="header">
+            <div class="logo" id="logoHome">Mic<span>.</span></div>
+            <div class="header-actions" id="headerActions"></div>
+        </div>
+
+        <div class="page-content" id="pageContent">
+            <div class="page active" id="pagePosts">
+                <!-- Посты -->
+            </div>
+            <div class="page" id="pageChat">
+                <!-- Чат -->
+            </div>
+            <div class="page" id="pageProfile">
+                <!-- Профиль -->
+            </div>
+            <div class="page settings-page" id="pageSettings">
+                <!-- Настройки -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // ВАШИ НАСТРОЙКИ FIREBASE (уже вставлены!)
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDLn0fyZjXq69r0O1RtJK9k_Sroshcb0IY",
+            authDomain: "kikwux-mic.firebaseapp.com",
+            projectId: "kikwux-mic",
+            storageBucket: "kikwux-mic.firebasestorage.app",
+            messagingSenderId: "923149137825",
+            appId: "1:923149137825:web:14935d607d4441a7e67de0",
+            measurementId: "G-JB2D8E86JS"
+        };
+
+        // Инициализация Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        // Включаем кэширование для офлайн-режима
+        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+        // ============================================================
+        // ОСТАЛЬНОЙ КОД
+        // ============================================================
+        const THEME_KEY = 'mic_theme';
+        const POSTS_PER_PAGE = 5;
+
+        let currentUser = null;
+        let currentPage = 'posts';
+        let isDarkTheme = loadTheme();
+        let currentPostPage = 1;
+        let allUsers = [];
+        let allPosts = [];
+        let allMessages = [];
+
+        function loadTheme() {
+            try {
+                return localStorage.getItem(THEME_KEY) === 'dark';
+            } catch (e) { return false; }
+        }
+
+        function saveTheme(isDark) {
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        }
+
+        function applyTheme() {
+            const body = document.getElementById('bodyRoot');
+            if (isDarkTheme) {
+                body.classList.add('dark');
+            } else {
+                body.classList.remove('dark');
+            }
+        }
+        applyTheme();
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getAvatarColor(login) {
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe', '#43e97b', '#fa709a', '#fee140'];
+            let hash = 0;
+            for (let i = 0; i < login.length; i++) {
+                hash = login.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        function getAvatarLetter(login) {
+            return login.charAt(0).toUpperCase();
+        }
+
+        function getUser(login) {
+            return allUsers.find(u => u.login === login);
+        }
+
+        function isAdmin() {
+            if (!currentUser) return false;
+            const u = getUser(currentUser);
+            return u && u.role === 'admin';
+        }
+
+        function getName(login) {
+            const user = getUser(login);
+            return user && user.name ? user.name : login;
+        }
+
+        function getUsername(login) {
+            const user = getUser(login);
+            return user && user.username ? user.username : login;
+        }
+
+        function getAvatar(login) {
+            const user = getUser(login);
+            if (user && user.avatar) {
+                return user.avatar;
+            }
+            return getAvatarColor(login);
+        }
+
+        // ============================================================
+        // ЗАГРУЗКА ДАННЫХ ИЗ FIREBASE
+        // ============================================================
+        async function loadData() {
+            try {
+                // Загружаем пользователей
+                const usersSnapshot = await db.collection('users').get();
+                allUsers = [];
+                usersSnapshot.forEach(doc => {
+                    allUsers.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Загружаем посты
+                const postsSnapshot = await db.collection('posts')
+                    .orderBy('time', 'desc')
+                    .get();
+                allPosts = [];
+                postsSnapshot.forEach(doc => {
+                    allPosts.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Загружаем сообщения
+                const messagesSnapshot = await db.collection('messages')
+                    .orderBy('time', 'asc')
+                    .get();
+                allMessages = [];
+                messagesSnapshot.forEach(doc => {
+                    allMessages.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Если нет пользователей — создаём дефолтных
+                if (allUsers.length === 0) {
+                    await createDefaultUsers();
+                    return loadData();
+                }
+
+                render();
+            } catch (error) {
+                console.error('Ошибка загрузки данных:', error);
+                document.getElementById('pagePosts').innerHTML = `
+                    <div class="card text-center" style="padding:40px;">
+                        <h3>⚠️ Ошибка подключения к Firebase</h3>
+                        <p style="color:#94a3b8; margin:10px 0;">Проверьте настройки firebaseConfig</p>
+                        <p style="font-size:12px; color:#ef4444;">${escapeHtml(error.message)}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function createDefaultUsers() {
+            const defaults = [
+                { login: 'admin', password: 'admin123', role: 'admin', avatar: null, username: 'admin', name: 'Админ' },
+                { login: 'alice', password: 'alice123', role: 'user', avatar: null, username: 'alice_wonder', name: 'Алиса' },
+                { login: 'bob', password: 'bob123', role: 'user', avatar: null, username: 'bob_builder', name: 'Боб' }
+            ];
+            for (const u of defaults) {
+                await db.collection('users').add(u);
+            }
+            await db.collection('posts').add({
+                author: 'alice',
+                text: 'Добро пожаловать в Mic! 💬',
+                time: Date.now() - 60000,
+                likes: [],
+                views: 0
+            });
+            await db.collection('posts').add({
+                author: 'bob',
+                text: 'Красивый минимализм 😍',
+                time: Date.now() - 120000,
+                likes: [],
+                views: 0
+            });
+        }
+
+        // ============================================================
+        // ФУНКЦИИ ДЛЯ РАБОТЫ С FIREBASE
+        // ============================================================
+        async function addPost(text) {
+            await db.collection('posts').add({
+                author: currentUser,
+                text: text,
+                time: Date.now(),
+                likes: [],
+                views: 0
+            });
+            await loadData();
+        }
+
+        async function deletePost(postId) {
+            await db.collection('posts').doc(postId).delete();
+            await loadData();
+        }
+
+        async function toggleLike(postId) {
+            const post = allPosts.find(p => p.id === postId);
+            if (!post) return;
+            const likes = post.likes || [];
+            const index = likes.indexOf(currentUser);
+            if (index > -1) {
+                likes.splice(index, 1);
+            } else {
+                likes.push(currentUser);
+            }
+            await db.collection('posts').doc(postId).update({ likes: likes });
+            await loadData();
+        }
+
+        async function incrementViews() {
+            for (const post of allPosts) {
+                const views = (post.views || 0) + 1;
+                await db.collection('posts').doc(post.id).update({ views: views });
+            }
+            await loadData();
+        }
+
+        async function sendMessage(to, text) {
+            await db.collection('messages').add({
+                from: currentUser,
+                to: to,
+                text: text,
+                time: Date.now()
+            });
+            await loadData();
+        }
+
+        async function updateUser(login, data) {
+            const user = allUsers.find(u => u.login === login);
+            if (user) {
+                await db.collection('users').doc(user.id).update(data);
+                await loadData();
+            }
+        }
+
+        async function deleteUser(login) {
+            const user = allUsers.find(u => u.login === login);
+            if (user) {
+                await db.collection('users').doc(user.id).delete();
+                await loadData();
+            }
+        }
+
+        async function deleteAllPosts() {
+            for (const post of allPosts) {
+                await db.collection('posts').doc(post.id).delete();
+            }
+            await loadData();
+        }
+
+        // ============================================================
+        // РЕНДЕРИНГ
+        // ============================================================
+        function render() {
+            renderHeader();
+            renderPage(currentPage);
+        }
+
+        function renderHeader() {
+            const el = document.getElementById('headerActions');
+            if (currentUser) {
+                const u = getUser(currentUser);
+                const roleLabel = u && u.role === 'admin' ? 'админ' : '';
+                const avatar = getAvatar(currentUser);
+                const isEmoji = u && u.avatar && u.avatar.length > 1;
+                const displayName = getName(currentUser);
+                el.innerHTML = `
+                    <span class="user-badge" id="openUserSwitcher">
+                        <span style="display:inline-block;width:28px;height:28px;border-radius:50%;background:${isEmoji ? 'transparent' : avatar};color:${isEmoji ? '#0a1a2b' : 'white'};text-align:center;line-height:28px;font-size:${isEmoji ? '18px' : '13px'};font-weight:600;">${u && u.avatar ? u.avatar : getAvatarLetter(currentUser)}</span>
+                        ${escapeHtml(displayName)}
+                        ${roleLabel ? `<span class="role">${roleLabel}</span>` : ''}
+                        <span style="font-size:12px;color:#94a3b8;margin-left:4px;">▼</span>
+                    </span>
+                    <button class="btn" id="logoutBtn">Выйти</button>
+                `;
+                document.getElementById('logoutBtn').addEventListener('click', () => {
+                    currentUser = null;
+                    render();
+                });
+                document.getElementById('openUserSwitcher').addEventListener('click', showUserSwitcher);
+            } else {
+                el.innerHTML = `
+                    <button class="btn btn-primary" id="showLogin">Войти</button>
+                    <button class="btn btn-outline" id="showRegister">Регистрация</button>
+                `;
+                document.getElementById('showLogin').addEventListener('click', () => showAuth('login'));
+                document.getElementById('showRegister').addEventListener('click', () => showAuth('register'));
+            }
+
+            document.getElementById('logoHome').addEventListener('click', () => {
+                switchPage('posts');
+            });
+        }
+
+        function switchPage(page) {
+            currentPage = page;
+            if (page === 'posts') {
+                currentPostPage = 1;
+            }
+            render();
+        }
+
+        function renderPage(page) {
+            const postsPage = document.getElementById('pagePosts');
+            const chatPage = document.getElementById('pageChat');
+            const profilePage = document.getElementById('pageProfile');
+            const settingsPage = document.getElementById('pageSettings');
+
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+
+            if (!currentUser) {
+                postsPage.classList.add('active');
+                postsPage.innerHTML = `
+                    <div class="card text-center" style="padding:60px 30px;">
+                        <h2 style="font-weight:400; margin-bottom:12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size:32px;">Добро пожаловать в Mic</h2>
+                        <p style="color:#64748b; font-size:16px;">Войдите или зарегистрируйтесь</p>
+                        <div style="margin-top:24px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap;">
+                            <button class="btn btn-primary" id="welcomeLogin">Войти</button>
+                            <button class="btn btn-outline" id="welcomeRegister">Регистрация</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('welcomeLogin')?.addEventListener('click', () => showAuth('login'));
+                document.getElementById('welcomeRegister')?.addEventListener('click', () => showAuth('register'));
+                return;
+            }
+
+            const navHtml = `
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:16px;border-bottom:2px solid rgba(102,126,234,0.08);">
+                    <button class="btn-nav ${page === 'posts' ? 'active' : ''}" data-page="posts">📝 Посты</button>
+                    <button class="btn-nav ${page === 'chat' ? 'active' : ''}" data-page="chat">💬 ЛС</button>
+                    <button class="btn-nav ${page === 'profile' ? 'active' : ''}" data-page="profile">👤 Профиль</button>
+                    <button class="btn-nav ${page === 'settings' ? 'active' : ''}" data-page="settings">⚙️ Настройки</button>
+                </div>
+            `;
+
+            document.querySelectorAll('.page-nav').forEach(el => el.remove());
+
+            switch (page) {
+                case 'posts':
+                    postsPage.classList.add('active');
+                    renderPosts(postsPage, navHtml);
+                    break;
+                case 'chat':
+                    chatPage.classList.add('active');
+                    renderChat(chatPage, navHtml);
+                    break;
+                case 'profile':
+                    profilePage.classList.add('active');
+                    renderProfile(profilePage, navHtml);
+                    break;
+                case 'settings':
+                    settingsPage.classList.add('active');
+                    renderSettings(settingsPage, navHtml);
+                    break;
+            }
+        }
+
+        function showUserSwitcher() {
+            const modal = document.createElement('div');
+            modal.id = 'userSwitcherModal';
+            modal.innerHTML = `
+                <div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:420px;width:90%;max-height:80vh;overflow-y:auto;background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);border-radius:32px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.3);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3 style="font-weight:500;">👤 Все пользователи</h3>
+                        <button class="btn btn-sm" id="closeUserSwitcher">✕</button>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <input type="text" class="search-input" id="switchUserSearch" placeholder="🔍 Поиск..." />
+                    </div>
+                    <div id="userList">
+                        ${allUsers.map(u => {
+                            const isCurrent = u.login === currentUser;
+                            const avatar = getAvatar(u.login);
+                            const isEmoji = u.avatar && u.avatar.length > 1;
+                            return `
+                                <div class="user-search-item" data-login="${u.login}" style="${isCurrent ? 'border-color:#667eea;background:rgba(102,126,234,0.08);' : ''}">
+                                    <span class="avatar-small" style="background:${isEmoji ? 'transparent' : avatar};color:${isEmoji ? '#0a1a2b' : 'white'};font-size:${isEmoji ? '20px' : '14px'};">${u.avatar ? u.avatar : getAvatarLetter(u.login)}</span>
+                                    <div class="user-info">
+                                        <div class="name">${escapeHtml(u.name || u.login)} ${isCurrent ? '✅' : ''}</div>
+                                        <div class="username">@${escapeHtml(u.username || u.login)} ${u.role === 'admin' ? '<span class="role-badge">админ</span>' : ''}</div>
+                                    </div>
+                                    ${!isCurrent ? `<button class="switch-user-btn" data-switch="${u.login}">Войти</button>` : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+                <div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:999;backdrop-filter:blur(4px);" id="overlayUserSwitcher"></div>
+            `;
+            document.body.appendChild(modal);
+
+            document.getElementById('closeUserSwitcher').addEventListener('click', () => modal.remove());
+            document.getElementById('overlayUserSwitcher').addEventListener('click', () => modal.remove());
+
+            document.getElementById('switchUserSearch').addEventListener('input', function() {
+                const query = this.value.toLowerCase().trim();
+                document.querySelectorAll('#userList .user-search-item').forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(query) || query === '' ? 'flex' : 'none';
+                });
+            });
+
+            document.querySelectorAll('[data-switch]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const login = btn.dataset.switch;
+                    const user = allUsers.find(u => u.login === login);
+                    if (user) {
+                        currentUser = login;
+                        modal.remove();
+                        render();
+                    }
+                });
+            });
+        }
+
+        // ============================================================
+        // RENDER POSTS
+        // ============================================================
+        function renderPosts(container, navHtml) {
+            if (!sessionStorage.getItem('posts_viewed_' + currentUser)) {
+                incrementViews();
+                sessionStorage.setItem('posts_viewed_' + currentUser, 'true');
+            }
+
+            const sorted = [...allPosts].sort((a, b) => b.time - a.time);
+            const totalPosts = sorted.length;
+            const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE) || 1;
+
+            if (currentPostPage > totalPages) currentPostPage = totalPages;
+            const start = (currentPostPage - 1) * POSTS_PER_PAGE;
+            const end = start + POSTS_PER_PAGE;
+            const pagePosts = sorted.slice(start, end);
+
+            let html = navHtml;
+
+            html += `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <span style="color:#94a3b8; font-size:14px;">Всего постов: ${totalPosts}</span>
+                    <button class="btn btn-sm btn-outline refresh-btn" id="refreshPostsBtn">
+                        🔄 Обновить
+                    </button>
+                </div>
+            `;
+
+            html += `
+                <div style="margin-bottom:16px;">
+                    <input type="text" class="search-input" id="userSearchInput" placeholder="🔍 Поиск пользователей по @username или имени..." />
+                    <div id="userSearchResults"></div>
+                </div>
+            `;
+
+            html += `<div class="post-list">`;
+            if (pagePosts.length === 0) {
+                html += `<div class="empty-state">Нет постов</div>`;
+            } else {
+                pagePosts.forEach(p => {
+                    const isAuthor = p.author === currentUser;
+                    const avatar = getAvatar(p.author);
+                    const avatarLetter = getAvatarLetter(p.author);
+                    const user = allUsers.find(u => u.login === p.author);
+                    const isEmoji = user && user.avatar && user.avatar.length > 1;
+                    const isLiked = p.likes && p.likes.includes(currentUser);
+                    const username = getUsername(p.author);
+                    const name = getName(p.author);
+                    html += `
+                        <div class="post-item">
+                            <div class="post-header">
+                                <span class="post-author">
+                                    <span class="avatar-small" style="background:${isEmoji ? 'transparent' : avatar}; color:${isEmoji ? '#0a1a2b' : 'white'}; font-size:${isEmoji ? '18px' : '13px'};">${user && user.avatar ? user.avatar : avatarLetter}</span>
+                                    <span class="user-name">${escapeHtml(name)}</span>
+                                    <span class="user-name-username">@${escapeHtml(username)}</span>
+                                    <small>${new Date(p.time).toLocaleString()}</small>
+                                </span>
+                                ${isAuthor ? `<button class="btn btn-danger btn-sm" data-delpost="${p.id}">Удалить</button>` : ''}
+                            </div>
+                            <div class="post-text">${escapeHtml(p.text)}</div>
+                            <div class="post-stats">
+                                <button class="${isLiked ? 'liked' : ''}" data-like="${p.id}">
+                                    ❤️ ${p.likes ? p.likes.length : 0}
+                                </button>
+                                <span>👁️ ${p.views || 0}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            html += `</div>`;
+
+            if (totalPages > 1) {
+                html += `<div class="pagination">`;
+                for (let i = 1; i <= totalPages; i++) {
+                    html += `<button class="btn btn-sm ${i === currentPostPage ? 'active-page' : ''}" data-page="${i}">${i}</button>`;
+                }
+                html += `</div>`;
+            }
+
+            if (isAdmin()) {
+                html += `
+                    <div class="admin-panel">
+                        <h3>👑 Админ-панель</h3>
+                        ${allUsers.map(u => `
+                            <div class="admin-user">
+                                <span><strong>${escapeHtml(u.name || u.login)}</strong> (@${escapeHtml(u.username || u.login)}) [${u.role}]</span>
+                                ${u.login !== currentUser ? `<button class="btn btn-danger btn-sm" data-deluser="${u.login}">удалить</button>` : ''}
+                            </div>
+                        `).join('')}
+                        <div class="mt-10">
+                            <button class="btn btn-outline btn-sm" id="clearPostsBtn">Очистить все посты</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+
+            document.getElementById('userSearchInput')?.addEventListener('input', function() {
+                const query = this.value.toLowerCase().trim();
+                const resultsContainer = document.getElementById('userSearchResults');
+                if (!query) {
+                    resultsContainer.innerHTML = '';
+                    return;
+                }
+                const found = allUsers.filter(u =>
+                    u.username.toLowerCase().includes(query) ||
+                    (u.name && u.name.toLowerCase().includes(query))
+                );
+                if (found.length === 0) {
+                    resultsContainer.innerHTML = '<div class="empty-state" style="padding:10px 0;">Пользователи не найдены</div>';
+                    return;
+                }
+                resultsContainer.innerHTML = found.map(u => {
+                    const avatar = getAvatar(u.login);
+                    const isEmoji = u.avatar && u.avatar.length > 1;
+                    const isCurrent = u.login === currentUser;
+                    return `
+                        <div class="user-search-item" style="${isCurrent ? 'border-color:#667eea;background:rgba(102,126,234,0.08);' : ''}">
+                            <span class="avatar-small" style="background:${isEmoji ? 'transparent' : avatar};color:${isEmoji ? '#0a1a2b' : 'white'};font-size:${isEmoji ? '20px' : '14px'};">${u.avatar ? u.avatar : getAvatarLetter(u.login)}</span>
+                            <div class="user-info">
+                                <div class="name">${escapeHtml(u.name || u.login)} ${isCurrent ? '✅' : ''}</div>
+                                <div class="username">@${escapeHtml(u.username || u.login)} ${u.role === 'admin' ? '<span class="role-badge">админ</span>' : ''}</div>
+                            </div>
+                            ${!isCurrent ? `<button class="switch-user-btn" onclick="window.switchToUser('${u.login}')">Войти</button>` : '<span style="font-size:12px;color:#94a3b8;">текущий</span>'}
+                        </div>
+                    `;
+                }).join('');
+            });
+
+            window.switchToUser = function(login) {
+                const user = allUsers.find(u => u.login === login);
+                if (user) {
+                    currentUser = login;
+                    render();
+                }
+            };
+
+            document.querySelectorAll('.btn-nav').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchPage(btn.dataset.page);
+                });
+            });
+
+            document.getElementById('refreshPostsBtn')?.addEventListener('click', () => {
+                sessionStorage.removeItem('posts_viewed_' + currentUser);
+                loadData();
+            });
+
+            document.querySelectorAll('[data-page]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentPostPage = Number(btn.dataset.page);
+                    render();
+                });
+            });
+
+            document.querySelectorAll('[data-like]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    toggleLike(btn.dataset.like);
+                });
+            });
+
+            document.querySelectorAll('[data-delpost]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (confirm('Удалить пост?')) {
+                        deletePost(btn.dataset.delpost);
+                    }
+                });
+            });
+
+            if (isAdmin()) {
+                document.querySelectorAll('[data-deluser]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const login = btn.dataset.deluser;
+                        if (!confirm(`Удалить пользователя ${login}?`)) return;
+                        if (login === 'admin') return alert('Нельзя удалить админа');
+                        deleteUser(login);
+                    });
+                });
+
+                document.getElementById('clearPostsBtn')?.addEventListener('click', () => {
+                    if (confirm('Удалить все посты?')) {
+                        deleteAllPosts();
+                    }
+                });
+            }
+        }
+
+        // ============================================================
+        // RENDER CHAT
+        // ============================================================
+        function renderChat(container, navHtml) {
+            const others = allUsers.filter(u => u.login !== currentUser);
+            let chatPartner = localStorage.getItem('chatPartner') || (others.length > 0 ? others[0].login : null);
+
+            let html = navHtml + `
+                <div class="chat-container" style="margin:0;">
+                    <div style="margin-bottom:12px;">
+                        <input type="text" class="search-input" id="chatSearchInput" placeholder="🔍 Поиск по @username..." />
+                    </div>
+                    <div class="chat-users" id="chatUsersList">
+                        ${others.map(u => {
+                            const avatar = getAvatar(u.login);
+                            const user = allUsers.find(usr => usr.login === u.login);
+                            const isEmoji = user && user.avatar && user.avatar.length > 1;
+                            const name = getName(u.login);
+                            const username = getUsername(u.login);
+                            return `
+                                <button class="btn btn-sm ${u.login === chatPartner ? 'btn-primary' : ''}" data-chat="${u.login}" data-username="${username}" data-name="${name}">
+                                    <span style="display:inline-block;width:24px;height:24px;border-radius:50%;background:${isEmoji ? 'transparent' : avatar};color:${isEmoji ? '#0a1a2b' : 'white'};text-align:center;line-height:24px;font-size:${isEmoji ? '16px' : '11px'};font-weight:600;margin-right:6px;">${user && user.avatar ? user.avatar : getAvatarLetter(u.login)}</span>
+                                    ${escapeHtml(name)}
+                                </button>
+                            `;
+                        }).join('')}
+                        ${others.length === 0 ? '<span class="empty-state" style="padding:0;">Нет пользователей</span>' : ''}
+                    </div>
+                    <div id="chatMessages"></div>
+                    <div class="chat-input">
+                        <input type="text" id="chatInput" placeholder="Сообщение..." />
+                        <button class="btn btn-primary" id="chatSendBtn">Отправить</button>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+
+            document.querySelectorAll('.btn-nav').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchPage(btn.dataset.page);
+                });
+            });
+
+            document.getElementById('chatSearchInput')?.addEventListener('input', function() {
+                const query = this.value.toLowerCase().trim();
+                const buttons = document.querySelectorAll('#chatUsersList button');
+                buttons.forEach(btn => {
+                    const username = (btn.dataset.username || '').toLowerCase();
+                    const name = (btn.dataset.name || '').toLowerCase();
+                    const match = username.includes(query) || name.includes(query) || query === '';
+                    btn.style.display = match ? 'inline-flex' : 'none';
+                });
+            });
+
+            document.querySelectorAll('[data-chat]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    chatPartner = btn.dataset.chat;
+                    localStorage.setItem('chatPartner', chatPartner);
+                    render();
+                });
+            });
+
+            document.getElementById('chatSendBtn')?.addEventListener('click', () => {
+                const input = document.getElementById('chatInput');
+                const text = input.value.trim();
+                if (!text) return;
+                if (!chatPartner) return alert('Выберите собеседника');
+                sendMessage(chatPartner, text);
+            });
+
+            document.getElementById('chatInput')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') document.getElementById('chatSendBtn')?.click();
+            });
+
+            const msgs = allMessages.filter(m =>
+                (m.from === currentUser && m.to === chatPartner) ||
+                (m.from === chatPartner && m.to === currentUser)
+            ).sort((a, b) => a.time - b.time);
+
+            const msgContainer = document.getElementById('chatMessages');
+            if (!chatPartner) {
+                msgContainer.innerHTML = '<div class="empty-state">Выберите собеседника</div>';
+                return;
+            }
+            if (msgs.length === 0) {
+                msgContainer.innerHTML = `<div class="empty-state">Нет сообщений с @${escapeHtml(getUsername(chatPartner))}</div>`;
+                return;
+            }
+            let msgHtml = `<div class="chat-messages">`;
+            msgs.forEach(m => {
+                const own = m.from === currentUser;
+                const avatar = getAvatar(m.from);
+                const user = allUsers.find(u => u.login === m.from);
+                const isEmoji = user && user.avatar && user.avatar.length > 1;
+                const username = getUsername(m.from);
+                const name = getName(m.from);
+                msgHtml += `
+                    <div class="msg ${own ? 'own' : ''}">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;font-weight:500;font-size:12px;">
+                            <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${isEmoji ? 'transparent' : avatar};color:${isEmoji ? '#0a1a2b' : 'white'};text-align:center;line-height:22px;font-size:${isEmoji ? '14px' : '10px'};font-weight:600;">${user && user.avatar ? user.avatar : getAvatarLetter(m.from)}</span>
+                            ${escapeHtml(name)} <span style="opacity:0.5;font-weight:400;">@${escapeHtml(username)}</span>
+                        </div>
+                        ${escapeHtml(m.text)}
+                        <small>${new Date(m.time).toLocaleString()}</small>
+                    </div>
+                `;
+            });
+            msgHtml += `</div>`;
+            msgContainer.innerHTML = msgHtml;
+            const scroll = msgContainer.querySelector('.chat-messages');
+            if (scroll) scroll.scrollTop = scroll.scrollHeight;
+        }
+
+        // ============================================================
+        // RENDER PROFILE
+        // ============================================================
+        function renderProfile(container, navHtml) {
+            const user = allUsers.find(u => u.login === currentUser);
+            if (!user) return;
+
+            const userPosts = allPosts.filter(p => p.author === currentUser);
+            const totalLikes = userPosts.reduce((sum, p) => sum + (p.likes ? p.likes.length : 0), 0);
+            const totalViews = userPosts.reduce((sum, p) => sum + (p.views || 0), 0);
+            const avatar = getAvatar(currentUser);
+            const isEmoji = user.avatar && user.avatar.length > 1;
+            const totalPosts = userPosts.length;
+            const avgLikes = totalPosts > 0 ? Math.round(totalLikes / totalPosts * 10) / 10 : 0;
+            const mostLiked = userPosts.length > 0 ? Math.max(...userPosts.map(p => p.likes ? p.likes.length : 0)) : 0;
+            const totalMessages = allMessages.filter(m => m.from === currentUser || m.to === currentUser).length;
+
+            let html = navHtml + `
+                <div class="card">
+                    <div class="profile-avatar" style="background:${isEmoji ? 'transparent' : avatar}; color:${isEmoji ? '#0a1a2b' : 'white'}; font-size:${isEmoji ? '68px' : '52px'};" id="changeAvatarBtn">
+                        ${user.avatar ? user.avatar : getAvatarLetter(currentUser)}
+                    </div>
+                    
+                    <div class="profile-name" id="changeNameBtn">
+                        ${escapeHtml(user.name || user.login)}
+                        <span style="font-size:13px; color:#94a3b8; display:block; font-weight:400;">👆 Нажмите, чтобы изменить имя</span>
+                    </div>
+                    
+                    <div class="profile-username" id="changeUsernameBtn">
+                        @${escapeHtml(user.username || user.login)}
+                        <span style="font-size:12px; color:#94a3b8; display:block; font-weight:400;">👆 Нажмите, чтобы изменить @username</span>
+                    </div>
+                    
+                    <p style="text-align:center; color:#94a3b8; font-size:14px; margin-bottom:16px;">
+                        ${user.role === 'admin' ? '👑 Администратор' : 'Пользователь'} • ${escapeHtml(user.login)}
+                    </p>
+                    
+                    <div class="profile-stats">
+                        <div class="profile-stat">
+                            <div class="number">${totalPosts}</div>
+                            <div class="label">📝 Постов</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="number">${totalLikes}</div>
+                            <div class="label">❤️ Лайков</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="number">${totalViews}</div>
+                            <div class="label">👁️ Просмотров</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="number">${avgLikes}</div>
+                            <div class="label">📊 Сред.</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="number">${mostLiked}</div>
+                            <div class="label">🏆 Макс.</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="number">${totalMessages}</div>
+                            <div class="label">💬 Сообщ.</div>
+                        </div>
+                    </div>
+
+                    <div class="profile-actions">
+                        <button class="btn btn-outline" id="changePasswordBtn">🔑 Сменить пароль</button>
+                        <button class="btn btn-outline" id="changeAvatarBtn2">🖼️ Сменить аватар</button>
+                    </div>
+                </div>
+            `;
+
+            html += `
+                <div class="card">
+                    <h4 style="font-weight:500; margin-bottom:12px;">✏️ Создать пост</h4>
+                    <div class="form-group">
+                        <textarea id="profilePostInput" placeholder="Что у вас нового?"></textarea>
+                    </div>
+                    <button class="btn btn-success" id="profilePostBtn">📤 Опубликовать</button>
+                </div>
+            `;
+
+            if (userPosts.length > 0) {
+                html += `
+                    <div class="card">
+                        <h4 style="font-weight:500; margin-bottom:12px;">Мои посты</h4>
+                        <div class="post-list" style="margin:0;">
+                `;
+                const sorted = [...userPosts].sort((a, b) => b.time - a.time);
+                sorted.forEach(p => {
+                    html += `
+                        <div class="post-item" style="padding:12px 18px;">
+                            <div class="post-text" style="font-size:14px;">${escapeHtml(p.text)}</div>
+                            <div class="post-stats" style="font-size:12px; margin-top:4px;">
+                                <span>❤️ ${p.likes ? p.likes.length : 0}</span>
+                                <span>👁️ ${p.views || 0}</span>
+                                <span>${new Date(p.time).toLocaleString()}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `</div></div>`;
+            }
+
+            container.innerHTML = html;
+
+            document.querySelectorAll('.btn-nav').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchPage(btn.dataset.page);
+                });
+            });
+
+            document.getElementById('profilePostBtn')?.addEventListener('click', () => {
+                const input = document.getElementById('profilePostInput');
+                const text = input.value.trim();
+                if (!text) return alert('Введите текст поста');
+                addPost(text);
+            });
+
+            document.getElementById('changePasswordBtn')?.addEventListener('click', () => {
+                const newPass = prompt('Введите новый пароль (мин. 3 символа):');
+                if (newPass && newPass.length >= 3) {
+                    updateUser(currentUser, { password: newPass });
+                    alert('✅ Пароль изменён!');
+                } else if (newPass !== null) {
+                    alert('❌ Пароль должен быть минимум 3 символа');
+                }
+            });
+
+            document.getElementById('changeNameBtn')?.addEventListener('click', () => {
+                const currentName = user.name || user.login;
+                const newName = prompt('Введите новое имя:', currentName);
+                if (newName !== null && newName.trim()) {
+                    updateUser(currentUser, { name: newName.trim() });
+                    alert('✅ Имя изменено!');
+                }
+            });
+
+            document.getElementById('changeUsernameBtn')?.addEventListener('click', () => {
+                const newUsername = prompt('Введите новый @username (только латиница, цифры и _):', user.username || user.login);
+                if (newUsername !== null && newUsername.trim()) {
+                    const cleaned = newUsername.trim().replace(/[^a-zA-Z0-9_]/g, '');
+                    if (cleaned.length < 2) {
+                        alert('❌ Username должен быть минимум 2 символа');
+                        return;
+                    }
+                    const exists = allUsers.some(u => u.username === cleaned && u.login !== currentUser);
+                    if (exists) {
+                        alert('❌ Этот username уже занят');
+                        return;
+                    }
+                    updateUser(currentUser, { username: cleaned });
+                    alert('✅ Username изменён!');
+                }
+            });
+
+            function changeAvatar() {
+                const current = user.avatar || '😀';
+                const newAvatar = prompt('Введите эмодзи для аватара (или любой символ):', current);
+                if (newAvatar !== null && newAvatar.trim()) {
+                    updateUser(currentUser, { avatar: newAvatar.trim() });
+                }
+            }
+
+            document.getElementById('changeAvatarBtn')?.addEventListener('click', changeAvatar);
+            document.getElementById('changeAvatarBtn2')?.addEventListener('click', changeAvatar);
+        }
+
+        // ============================================================
+        // RENDER SETTINGS
+        // ============================================================
+        function renderSettings(container, navHtml) {
+            const user = allUsers.find(u => u.login === currentUser);
+            if (!user) return;
+
+            let html = navHtml + `
+                <div class="card">
+                    <h3 style="font-weight:500; margin-bottom:20px;">⚙️ Настройки</h3>
+                    
+                    <div class="settings-container">
+                        <div class="settings-group">
+                            <div>
+                                <div class="settings-label">🌓 Тёмная тема</div>
+                                <div class="settings-desc">Включить тёмный режим</div>
+                            </div>
+                            <div class="toggle ${isDarkTheme ? 'active' : ''}" id="themeToggle">
+                                <div class="toggle-circle"></div>
+                            </div>
+                        </div>
+
+                        <div class="settings-group">
+                            <div>
+                                <div class="settings-label">👤 Аккаунт</div>
+                                <div class="settings-desc">${escapeHtml(user.name || user.login)} · @${escapeHtml(user.username || user.login)}</div>
+                            </div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button class="btn btn-sm btn-outline" id="settingsEditName">Изменить имя</button>
+                                <button class="btn btn-sm btn-outline" id="settingsEditUsername">Изменить @username</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-group">
+                            <div>
+                                <div class="settings-label">🔑 Пароль</div>
+                                <div class="settings-desc">Изменить пароль</div>
+                            </div>
+                            <button class="btn btn-sm btn-outline" id="settingsChangePassword">Сменить</button>
+                        </div>
+
+                        <div class="settings-group">
+                            <div>
+                                <div class="settings-label">🖼️ Аватар</div>
+                                <div class="settings-desc">Изменить аватар</div>
+                            </div>
+                            <button class="btn btn-sm btn-outline" id="settingsChangeAvatar">Сменить</button>
+                        </div>
+
+                        <div class="settings-group" style="border-bottom: none; padding-top: 16px; margin-top: 8px; border-top: 1px solid rgba(102,126,234,0.08);">
+                            <div>
+                                <div class="settings-label" style="color:#ef4444;">⚠️ Опасная зона</div>
+                                <div class="settings-desc">Удалить аккаунт</div>
+                            </div>
+                            <button class="btn btn-sm btn-danger" id="settingsDeleteAccount">Удалить аккаунт</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            document.querySelectorAll('.btn-nav').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchPage(btn.dataset.page);
+                });
+            });
+
+            document.getElementById('themeToggle')?.addEventListener('click', function() {
+                isDarkTheme = !isDarkTheme;
+                this.classList.toggle('active');
+                saveTheme(isDarkTheme);
+                applyTheme();
+            });
+
+            document.getElementById('settingsEditName')?.addEventListener('click', () => {
+                const currentName = user.name || user.login;
+                const newName = prompt('Введите новое имя:', currentName);
+                if (newName !== null && newName.trim()) {
+                    updateUser(currentUser, { name: newName.trim() });
+                    alert('✅ Имя изменено!');
+                }
+            });
+
+            document.getElementById('settingsEditUsername')?.addEventListener('click', () => {
+                const newUsername = prompt('Введите новый @username (только латиница, цифры и _):', user.username || user.login);
+                if (newUsername !== null && newUsername.trim()) {
+                    const cleaned = newUsername.trim().replace(/[^a-zA-Z0-9_]/g, '');
+                    if (cleaned.length < 2) {
+                        alert('❌ Username должен быть минимум 2 символа');
+                        return;
+                    }
+                    const exists = allUsers.some(u => u.username === cleaned && u.login !== currentUser);
+                    if (exists) {
+                        alert('❌ Этот username уже занят');
+                        return;
+                    }
+                    updateUser(currentUser, { username: cleaned });
+                    alert('✅ Username изменён!');
+                }
+            });
+
+            document.getElementById('settingsChangePassword')?.addEventListener('click', () => {
+                const newPass = prompt('Введите новый пароль (мин. 3 символа):');
+                if (newPass && newPass.length >= 3) {
+                    updateUser(currentUser, { password: newPass });
+                    alert('✅ Пароль изменён!');
+                } else if (newPass !== null) {
+                    alert('❌ Пароль должен быть минимум 3 символа');
+                }
+            });
+
+            document.getElementById('settingsChangeAvatar')?.addEventListener('click', () => {
+                const current = user.avatar || '😀';
+                const newAvatar = prompt('Введите эмодзи для аватара (или любой символ):', current);
+                if (newAvatar !== null && newAvatar.trim()) {
+                    updateUser(currentUser, { avatar: newAvatar.trim() });
+                }
+            });
+
+            document.getElementById('settingsDeleteAccount')?.addEventListener('click', () => {
+                if (!confirm('Вы уверены, что хотите удалить аккаунт? Это действие нельзя отменить!')) return;
+                if (user.role === 'admin' && allUsers.filter(u => u.role === 'admin').length === 1) {
+                    alert('❌ Нельзя удалить единственного администратора');
+                    return;
+                }
+                deleteUser(currentUser);
+                currentUser = null;
+                alert('✅ Аккаунт удалён');
+                render();
+            });
+        }
+
+        // ============================================================
+        // AUTH
+        // ============================================================
+        function showAuth(mode) {
+            const el = document.getElementById('pagePosts');
+            const isLogin = mode === 'login';
+            el.innerHTML = `
+                <div class="card auth-box" style="margin:0 auto;">
+                    <h2>${isLogin ? 'Вход' : 'Регистрация'}</h2>
+                    <div class="form-group">
+                        <label>Логин</label>
+                        <input type="text" id="authLogin" placeholder="логин" />
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль</label>
+                        <input type="password" id="authPassword" placeholder="пароль" />
+                    </div>
+                    <div id="authError" style="color:#b91c1c; margin:8px 0; font-size:14px;"></div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="btn btn-primary" id="authSubmit">${isLogin ? 'Войти' : 'Зарегистрироваться'}</button>
+                        <button class="btn" id="authCancel">Отмена</button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('authSubmit').addEventListener('click', async () => {
+                const login = document.getElementById('authLogin').value.trim();
+                const password = document.getElementById('authPassword').value.trim();
+                const error = document.getElementById('authError');
+                if (!login || !password) {
+                    error.textContent = 'Заполните все поля';
+                    return;
+                }
+                if (isLogin) {
+                    const user = allUsers.find(u => u.login === login);
+                    if (!user || user.password !== password) {
+                        error.textContent = 'Неверный логин или пароль';
+                        return;
+                    }
+                    currentUser = login;
+                    render();
+                } else {
+                    if (allUsers.find(u => u.login === login)) {
+                        error.textContent = 'Пользователь уже существует';
+                        return;
+                    }
+                    await db.collection('users').add({
+                        login: login,
+                        password: password,
+                        role: 'user',
+                        avatar: null,
+                        username: login,
+                        name: login
+                    });
+                    await loadData();
+                    currentUser = login;
+                    render();
+                }
+            });
+
+            document.getElementById('authCancel').addEventListener('click', () => {
+                render();
+            });
+
+            document.getElementById('authPassword').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') document.getElementById('authSubmit').click();
+            });
+
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // ============================================================
+        // ЗАПУСК
+        // ============================================================
+        const savedPartner = localStorage.getItem('chatPartner');
+        if (savedPartner) {
+            const exists = allUsers.some(u => u.login === savedPartner);
+            if (!exists) localStorage.removeItem('chatPartner');
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
